@@ -16,21 +16,25 @@
   - [3.3 Semantic segmentation](#33-semantic-segmentation)
   - [3.4 Text classification](#34-text-classification)
   - [3.5 Visual question answering](#35-visual-question-answering)
+  - [3.6 Action recognition](#36-action-recognition)
 - [4 Supported inference-oriented schedulers](#4-supported-inference-oriented-schedulers)
   - [4.1 Method introduction](#41-method-introduction)
   - [4.2 Method usage](#42-method-usage)
 - [5 Supported retraining-oriented schedulers](#5-supported-retraining-oriented-schedulers)
   - [5.1 Method introduction](#51-method-introduction)
   - [5.2 Method usage](#52-method-usage)
-- [6 Experiments](#6-experiments)
-  - [6.1 Continuous domain adaptation (Figure 7)](#61-continuous-domain-adaptation-figure-7)
-  - [6.2 Memory footprint (Figure 8)](#62-memory-footprint-figure-8)
-  - [6.3 Accuracy predictor (Figure 9)](#63-accuracy-predictor-figure-9)
-  - [6.4 Knowledge transfer granularity (Figure 10)](#64-knowledge-transfer-granularity-figure-10)
-  - [6.5 Ablations and runtime overhead (Figure 11)](#65-ablations-and-runtime-overhead-figure-11)
-  - [6.6 Tied versus independent densities (Figure 12)](#66-tied-versus-independent-densities-figure-12)
-  - [6.7 Energy consumption](#67-energy-consumption)
-- [7 Citation](#7-citation)
+- [6 Other supported schedulers](#6-other-supported-schedulers)
+  - [6.1 Method introduction](#61-method-introduction)
+  - [6.2 Method usage](#62-method-usage)
+- [7 Experiments](#7-experiments)
+  - [7.1 Continuous domain adaptation (Figure 7)](#71-continuous-domain-adaptation-figure-7)
+  - [7.2 Memory footprint (Figure 8)](#72-memory-footprint-figure-8)
+  - [7.3 Accuracy predictor (Figure 9)](#73-accuracy-predictor-figure-9)
+  - [7.4 Knowledge transfer granularity (Figure 10)](#74-knowledge-transfer-granularity-figure-10)
+  - [7.5 Ablations and runtime overhead (Figure 11)](#75-ablations-and-runtime-overhead-figure-11)
+  - [7.6 Tied versus independent densities (Figure 12)](#76-tied-versus-independent-densities-figure-12)
+  - [7.7 Energy consumption](#77-energy-consumption)
+- [8 Citation](#8-citation)
 
 ## 1 Introduction
 
@@ -40,24 +44,44 @@ Supported applications and models:
 
 **Image classification**
 
-- [ResNet-18](https://arxiv.org/abs/1512.03385): an 18-layer residual network. Its residual connections alleviate the degradation problem of deep networks, and batch normalization stabilizes training; its small size makes it a common backbone for edge vision. DifferScaler uses it as the image-classification workload in the mixed scenarios.
-- [ViT](https://arxiv.org/abs/2010.11929): the Vision Transformer splits an image into patches and processes them as a token sequence with self-attention. It captures global spatial dependencies and serves as the image-classification workload in DifferScaler's single-shift scenarios.
+- [ResNet-18](https://arxiv.org/abs/1512.03385) **(paper)**: an 18-layer residual network. Its residual connections alleviate the degradation problem of deep networks, and batch normalization stabilizes training; its small size makes it a common backbone for edge vision. DifferScaler uses it as the image-classification workload in the mixed scenarios.
+- [ViT](https://arxiv.org/abs/2010.11929) **(paper)**: the Vision Transformer splits an image into patches and processes them as a token sequence with self-attention. It captures global spatial dependencies and serves as the image-classification workload in DifferScaler's single-shift scenarios.
+- [MobileNetV2](https://arxiv.org/abs/1801.04381): a lightweight convolutional network built on depthwise separable convolutions and inverted residual blocks. It trades a small amount of accuracy for low latency and memory, making it suitable for edge deployment.
+- [VGG-16](https://arxiv.org/abs/1409.1556): a 16-layer convolutional network composed of stacked 3×3 convolutions and pooling layers. It provides a simple, widely used deep CNN baseline.
+- [ConvNeXt-B](https://arxiv.org/abs/2201.03545): a pure convolutional network modernized with Transformer-inspired design choices. It offers competitive accuracy and efficiency without self-attention.
+- [InternImage-T](https://arxiv.org/abs/2211.05778): a vision backbone built on deformable convolutions, giving it a large effective receptive field. It serves as a general image-classification backbone.
+- [DINOv2-S](https://arxiv.org/abs/2304.07193): a self-supervised Vision Transformer that learns general-purpose visual features without labels. Its features transfer well to downstream classification tasks.
+- [CLIP ViT-B/32](https://arxiv.org/abs/2103.00020): a vision encoder pre-trained with contrastive image-text supervision. It provides strong zero-shot and transferable visual representations.
 
 **Object detection**
 
-- [YOLOS](https://arxiv.org/abs/2106.00666): a Vision Transformer adapted to object detection. It treats detection as a sequence-prediction problem with a ViT backbone and object-detection heads, and serves as the detection workload in DifferScaler's mixed scenario.
+- [YOLOS](https://arxiv.org/abs/2106.00666) **(paper)**: a Vision Transformer adapted to object detection. It treats detection as a sequence-prediction problem with a ViT backbone and object-detection heads, and serves as the detection workload in DifferScaler's mixed scenario.
+- [Faster R-CNN](https://arxiv.org/abs/1506.01497): a two-stage detector that first generates region proposals with a Region Proposal Network and then classifies and refines them.
+- [DETR](https://arxiv.org/abs/2005.12872): an end-to-end transformer detector that predicts a set of objects with bipartite matching, removing hand-designed components such as non-maximum suppression.
 
 **Semantic segmentation**
 
-- [DeepLabV3](https://arxiv.org/abs/1706.05587): a semantic segmentation network that uses atrous (dilated) convolutions and atrous spatial pyramid pooling (ASPP) to capture multi-scale context. It serves as the segmentation workload in DifferScaler's mixed scenario.
+- [DeepLabV3](https://arxiv.org/abs/1706.05587) **(paper)**: a semantic segmentation network that uses atrous (dilated) convolutions and atrous spatial pyramid pooling (ASPP) to capture multi-scale context. It serves as the segmentation workload in DifferScaler's mixed scenario.
+- [FCN](https://arxiv.org/abs/1411.4038): a fully convolutional network that replaces fully connected layers with convolutions to produce dense per-pixel predictions.
 
 **Text classification**
 
-- [RoBERTa](https://arxiv.org/abs/1907.11692): a robustly optimized BERT-style Transformer encoder. It is pre-trained on large text corpora and fine-tuned for sentiment classification, and serves as the NLP workload in DifferScaler's single-shift and mixed scenarios.
+- [RoBERTa](https://arxiv.org/abs/1907.11692) **(paper)**: a robustly optimized BERT-style Transformer encoder. It is pre-trained on large text corpora and fine-tuned for sentiment classification, and serves as the NLP workload in DifferScaler's single-shift and mixed scenarios.
+- [LSTM](https://www.bioinf.jku.at/publications/older/2604.pdf): a recurrent network with input, forget, and output gates. The gates let it retain long-range dependencies in text sequences.
+- [RNN](https://arxiv.org/abs/1409.2329): a basic recurrent network that processes a text sequence one token at a time while maintaining a hidden state.
+- [BERT](https://arxiv.org/abs/1810.04805): a bidirectional Transformer encoder pre-trained with masked-language modeling and next-sentence prediction.
+- [GPT-2](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf): an autoregressive Transformer language model. It is used here as a text encoder for classification.
+- [SmolLM2-135M](https://arxiv.org/abs/2502.02737): a compact language model designed for efficient on-device and edge deployment.
+- [Qwen2.5-0.5B](https://arxiv.org/abs/2412.15115): a small multilingual language model from the Qwen2.5 family.
 
 **Visual question answering**
 
-- [ViLT](https://arxiv.org/abs/2102.03334): a vision-and-language Transformer that jointly encodes image patches and question tokens without convolution or region supervision. It predicts an answer class from the fused representation and serves as the multimodal workload in DifferScaler's single-shift and mixed scenarios.
+- [ViLT](https://arxiv.org/abs/2102.03334) **(paper)**: a vision-and-language Transformer that jointly encodes image patches and question tokens without convolution or region supervision. It predicts an answer class from the fused representation and serves as the multimodal workload in DifferScaler's single-shift and mixed scenarios.
+
+**Action recognition**
+
+- [TSN](https://arxiv.org/abs/1608.00859): a temporal segment network that samples sparse frames from a video and aggregates their predictions.
+- [TRN](https://arxiv.org/abs/1711.08496): a temporal relational network that models pairwise and higher-order relations between frames for action recognition.
 
 ## 2 How to get started
 
@@ -114,52 +138,74 @@ The five drift scenarios are `sudden.py`, `gradual.py`, `incremental.py`, `recur
 
 ### 3.1 Image classification
 
-| Model Name | Data drift | Script |
-|---|---|---|
-| [ViT (ICLR'2021)](https://arxiv.org/abs/2010.11929) | [Caltech-256](https://data.caltech.edu/records/nyy15-4j048) → [DomainNet](http://ai.bu.edu/M3SDA/) → [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html) | [vit.py](EdgeScheduler/examples/experiments/image_classification/vit.py) |
-| [ResNet-18 (CVPR'2016)](https://arxiv.org/abs/1512.03385) | [Caltech-256](https://data.caltech.edu/records/nyy15-4j048) → [DomainNet](http://ai.bu.edu/M3SDA/) → [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html) | [resnet18.py](EdgeScheduler/examples/experiments/image_classification/resnet18.py) |
+| In paper | Model Name | Data drift | Script |
+|---|---|---|---|
+| &#9745; | [ViT (ICLR'2021)](https://arxiv.org/abs/2010.11929) | [Caltech-256](https://data.caltech.edu/records/nyy15-4j048) → [DomainNet](http://ai.bu.edu/M3SDA/) → [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html) | [vit.py](EdgeScheduler/examples/experiments/image_classification/vit.py) |
+| &#9745; | [ResNet-18 (CVPR'2016)](https://arxiv.org/abs/1512.03385) | [Caltech-256](https://data.caltech.edu/records/nyy15-4j048) → [DomainNet](http://ai.bu.edu/M3SDA/) → [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html) | [resnet18.py](EdgeScheduler/examples/experiments/image_classification/resnet18.py) |
+| — | [MobileNetV2 (CVPR'2018)](https://arxiv.org/abs/1801.04381) | [CIFAR-10](https://www.cs.toronto.edu/~kriz/cifar.html) → [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html), [STL-10](https://cs.stanford.edu/~acoates/stl10/), [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist), [Imagenette](https://github.com/fastai/imagenette) | [mobilenetv2.py](EdgeScheduler/examples/experiments/image_classification/mobilenetv2.py) |
+| — | [VGG-16 (ICLR'2015)](https://arxiv.org/abs/1409.1556) | [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html) → [CIFAR-10](https://www.cs.toronto.edu/~kriz/cifar.html), [Cityscapes](https://www.cityscapes-dataset.com/), [Imagenette](https://github.com/fastai/imagenette), [COCO2017](https://cocodataset.org/), [STL-10](https://cs.stanford.edu/~acoates/stl10/), [GTA5](https://download.visinf.tu-darmstadt.de/data/from_games/) | [vgg16.py](EdgeScheduler/examples/experiments/image_classification/vgg16.py) |
+| — | [ConvNeXt-B (CVPR'2022)](https://arxiv.org/abs/2201.03545) | [Caltech-256](https://data.caltech.edu/records/nyy15-4j048) → [DomainNet](http://ai.bu.edu/M3SDA/) → [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html) | [convnext.py](EdgeScheduler/examples/experiments/image_classification/convnext.py) |
+| — | [InternImage-T (CVPR'2023)](https://arxiv.org/abs/2211.05778) | [STL-10](https://cs.stanford.edu/~acoates/stl10/), [Cityscapes](https://www.cityscapes-dataset.com/), [COCO2017](https://cocodataset.org/), [GTA5](https://download.visinf.tu-darmstadt.de/data/from_games/), [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html), [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist), [Imagenette](https://github.com/fastai/imagenette), [CIFAR-10](https://www.cs.toronto.edu/~kriz/cifar.html) | [internimage.py](EdgeScheduler/examples/experiments/image_classification/internimage.py) |
+| — | [DINOv2-S (TMLR'2024)](https://arxiv.org/abs/2304.07193) | [Caltech-256](https://data.caltech.edu/records/nyy15-4j048) → [DomainNet](http://ai.bu.edu/M3SDA/) → [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html) | [dinov2.py](EdgeScheduler/examples/experiments/image_classification/dinov2.py) |
+| — | [CLIP ViT-B/32 (ICML'2021)](https://arxiv.org/abs/2103.00020) | [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html) → [Cityscapes](https://www.cityscapes-dataset.com/), [GTA5](https://download.visinf.tu-darmstadt.de/data/from_games/), [STL-10](https://cs.stanford.edu/~acoates/stl10/), [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist), [Imagenette](https://github.com/fastai/imagenette), [COCO2017](https://cocodataset.org/), [CIFAR-10](https://www.cs.toronto.edu/~kriz/cifar.html) | [clip.py](EdgeScheduler/examples/experiments/image_classification/clip.py) |
 
 ### 3.2 Object detection
 
-| Model Name | Data drift | Script |
-|---|---|---|
-| [YOLOS (NeurIPS'2021)](https://arxiv.org/abs/2106.00666) | [PASCAL VOC 2012](http://host.robots.ox.ac.uk/pascal/VOC/voc2012/) → [COCO2014](https://cocodataset.org/) | [yolos.py](EdgeScheduler/examples/experiments/object_detection/yolos.py) |
+| In paper | Model Name | Data drift | Script |
+|---|---|---|---|
+| &#9745; | [YOLOS (NeurIPS'2021)](https://arxiv.org/abs/2106.00666) | [PASCAL VOC 2012](http://host.robots.ox.ac.uk/pascal/VOC/voc2012/) → [COCO2014](https://cocodataset.org/) | [yolos.py](EdgeScheduler/examples/experiments/object_detection/yolos.py) |
+| — | [Faster R-CNN (NIPS'2015)](https://arxiv.org/abs/1506.01497) | [PASCAL VOC 2012](http://host.robots.ox.ac.uk/pascal/VOC/voc2012/) → [COCO2014](https://cocodataset.org/) | [faster_rcnn.py](EdgeScheduler/examples/experiments/object_detection/faster_rcnn.py) |
+| — | [DETR (ECCV'2020)](https://arxiv.org/abs/2005.12872) | [COCO2014](https://cocodataset.org/) | [app_impl.py](EdgeScheduler/examples/experiments/app_impl.py) (DemoApplication_DETR) |
 
 ### 3.3 Semantic segmentation
 
-| Model Name | Data drift | Script |
-|---|---|---|
-| [DeepLabV3 (arXiv'2017)](https://arxiv.org/abs/1706.05587) | [PASCAL VOC 2012](http://host.robots.ox.ac.uk/pascal/VOC/voc2012/) → [Cityscapes](https://www.cityscapes-dataset.com/) → [GTA5](https://download.visinf.tu-darmstadt.de/data/from_games/) → [BaiduPerson](https://github.com/search?q=BaiduPerson&type=repositories) | [deeplabv3.py](EdgeScheduler/examples/experiments/semantic_segmentation/deeplabv3.py) |
+| In paper | Model Name | Data drift | Script |
+|---|---|---|---|
+| &#9745; | [DeepLabV3 (arXiv'2017)](https://arxiv.org/abs/1706.05587) | [PASCAL VOC 2012](http://host.robots.ox.ac.uk/pascal/VOC/voc2012/) → [Cityscapes](https://www.cityscapes-dataset.com/) → [GTA5](https://download.visinf.tu-darmstadt.de/data/from_games/) → [BaiduPerson](https://github.com/search?q=BaiduPerson&type=repositories) | [deeplabv3.py](EdgeScheduler/examples/experiments/semantic_segmentation/deeplabv3.py) |
+| — | [FCN (CVPR'2015)](https://arxiv.org/abs/1411.4038) | [PASCAL VOC 2012](http://host.robots.ox.ac.uk/pascal/VOC/voc2012/) → [GTA5](https://download.visinf.tu-darmstadt.de/data/from_games/) → [Cityscapes](https://www.cityscapes-dataset.com/) → [BaiduPerson](https://github.com/search?q=BaiduPerson&type=repositories) | [fcn.py](EdgeScheduler/examples/experiments/semantic_segmentation/fcn.py) |
 
 ### 3.4 Text classification
 
-| Model Name | Data drift | Script |
-|---|---|---|
-| [RoBERTa (arXiv'2019)](https://arxiv.org/abs/1907.11692) | [IMDB](https://huggingface.co/datasets/stanfordnlp/imdb) → [SST-2](https://huggingface.co/datasets/glue/viewer/sst2) → [Yelp](https://www.yelp.com/dataset) | [roberta.py](EdgeScheduler/examples/experiments/text_classification/roberta.py) |
+| In paper | Model Name | Data drift | Script |
+|---|---|---|---|
+| &#9745; | [RoBERTa (arXiv'2019)](https://arxiv.org/abs/1907.11692) | [IMDB](https://huggingface.co/datasets/stanfordnlp/imdb) → [SST-2](https://huggingface.co/datasets/glue/viewer/sst2) → [Yelp](https://www.yelp.com/dataset) | [roberta.py](EdgeScheduler/examples/experiments/text_classification/roberta.py) |
+| — | [LSTM](https://www.bioinf.jku.at/publications/older/2604.pdf) | [IMDB](https://huggingface.co/datasets/stanfordnlp/imdb) → [SST-2](https://huggingface.co/datasets/glue/viewer/sst2) → [AGNews](https://huggingface.co/datasets/fancyzhx/ag_news) | [lstm.py](EdgeScheduler/examples/experiments/text_classification/lstm.py) |
+| — | [RNN](https://arxiv.org/abs/1409.2329) | [IMDB](https://huggingface.co/datasets/stanfordnlp/imdb) → [SST-2](https://huggingface.co/datasets/glue/viewer/sst2) → [AGNews](https://huggingface.co/datasets/fancyzhx/ag_news) | [rnn.py](EdgeScheduler/examples/experiments/text_classification/rnn.py) |
+| — | [BERT (NAACL'2019)](https://arxiv.org/abs/1810.04805) | [IMDB](https://huggingface.co/datasets/stanfordnlp/imdb) → [SST-2](https://huggingface.co/datasets/glue/viewer/sst2) → [AGNews](https://huggingface.co/datasets/fancyzhx/ag_news) | [bert.py](EdgeScheduler/examples/experiments/text_classification/bert.py) |
+| — | [GPT-2 (OpenAI'2019)](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf) | [AGNews](https://huggingface.co/datasets/fancyzhx/ag_news) → [IMDB](https://huggingface.co/datasets/stanfordnlp/imdb) → [SST-2](https://huggingface.co/datasets/glue/viewer/sst2) | [gpt2.py](EdgeScheduler/examples/experiments/text_classification/gpt2.py) |
+| — | [SmolLM2-135M (arXiv'2025)](https://arxiv.org/abs/2502.02737) | [IMDB](https://huggingface.co/datasets/stanfordnlp/imdb) → [SST-2](https://huggingface.co/datasets/glue/viewer/sst2) → [Yelp](https://www.yelp.com/dataset) | [smollm2.py](EdgeScheduler/examples/experiments/text_classification/smollm2.py) |
+| — | [Qwen2.5-0.5B (arXiv'2024)](https://arxiv.org/abs/2412.15115) | [SST-2](https://huggingface.co/datasets/glue/viewer/sst2) → [IMDB](https://huggingface.co/datasets/stanfordnlp/imdb) → [Yelp](https://www.yelp.com/dataset) | [qwen25.py](EdgeScheduler/examples/experiments/text_classification/qwen25.py) |
 
 ### 3.5 Visual question answering
 
-| Model Name | Data drift | Script |
-|---|---|---|
-| [ViLT (ICML'2021)](https://arxiv.org/abs/2102.03334) | [VQAv2](https://visualqa.org/) (1k / C / 2k) | [vilt.py](EdgeScheduler/examples/experiments/visual_question_answering/vilt.py) |
+| In paper | Model Name | Data drift | Script |
+|---|---|---|---|
+| &#9745; | [ViLT (ICML'2021)](https://arxiv.org/abs/2102.03334) | [VQAv2](https://visualqa.org/) (1k / C / 2k) | [vilt.py](EdgeScheduler/examples/experiments/visual_question_answering/vilt.py) |
+
+### 3.6 Action recognition
+
+| In paper | Model Name | Data drift | Script |
+|---|---|---|---|
+| — | [TSN (ECCV'2016)](https://arxiv.org/abs/1608.00859) | [HMDB51](https://serre.lab.brown.edu/hmdb51.html) → [UCF101](https://www.crcv.ucf.edu/data/UCF101.php) → [IXMAS](https://www.epfl.ch/labs/cvlab/research/research-imaging/ixmas/) | [tsn.py](EdgeScheduler/examples/experiments/action_recognition/tsn.py) |
+| — | [TRN (ECCV'2018)](https://arxiv.org/abs/1711.08496) | [HMDB51](https://serre.lab.brown.edu/hmdb51.html) → [UCF101](https://www.crcv.ucf.edu/data/UCF101.php) → [IXMAS](https://www.epfl.ch/labs/cvlab/research/research-imaging/ixmas/) | [trn.py](EdgeScheduler/examples/experiments/action_recognition/trn.py) |
 
 ## 4 Supported inference-oriented schedulers
 
 ### 4.1 Method introduction
 
-| Scheduler | Description | Paper |
-|---|---|---|
-| AdaInf | Splits GPU time between incremental inference and retraining to meet SLOs. | [SIGCOMM'23](https://doi.org/10.1145/3603269.3604830) |
-| FlexNN | Plans tensor slicing, loading, and computing to fit inference jobs into a memory budget. | [MobiCom'24](https://doi.org/10.1145/3636534.3649391) |
-| Pantheon | Enables fine-grained preemption among inference jobs. | [MobiSys'24](https://doi.org/10.1145/3643832.3661878) |
-| ACBatch | Combines temporal adaptive batching with spatial task steering. | [INFOCOM'25](https://doi.org/10.1109/INFOCOM55648.2025.11044583) |
-| MMSL | Schedules inference jobs in multi-tier edge networks through model partitioning. | [INFOCOM'25](https://ieeexplore.ieee.org/document/11044698) |
-| PSA | Minimizes energy for accuracy-aware cooperative inference by selecting branches. | [INFOCOM WS'25](https://doi.org/10.1109/INFOCOMWKSHPS65812.2025.11152853) |
-| ORRIC | Allocates resources online across co-located inference and retraining jobs. | [INFOCOM'24](https://arxiv.org/abs/2405.16029) |
-| LegoDNN | Prepares blocks of different sizes offline and assembles them at runtime. | [MobiCom'21](https://doi.org/10.1145/3447993.3483249) |
-| NestDNN | Builds nested models for multi-tenant inference. | [MobiCom'18](https://dl.acm.org/action/doSearch?AllField=NestDNN) |
-| OFA | Trains one once-for-all network and specializes subnetworks for deployment constraints. | [ICLR'20](https://arxiv.org/abs/1908.09791) |
-| Slimmable | Pre-trains a network with switchable widths for runtime accuracy-efficiency tradeoffs. | [ICLR'19](https://arxiv.org/abs/1812.08928) |
+| In paper | Scheduler | Description | Paper |
+|---|---|---|---|
+| &#9745; | AdaInf | Splits GPU time between incremental inference and retraining to meet SLOs. | [SIGCOMM'23](https://doi.org/10.1145/3603269.3604830) |
+| &#9745; | FlexNN | Plans tensor slicing, loading, and computing to fit inference jobs into a memory budget. | [MobiCom'24](https://doi.org/10.1145/3636534.3649391) |
+| &#9745; | Pantheon | Enables fine-grained preemption among inference jobs. | [MobiSys'24](https://doi.org/10.1145/3643832.3661878) |
+| &#9745; | ACBatch | Combines temporal adaptive batching with spatial task steering. | [INFOCOM'25](https://doi.org/10.1109/INFOCOM55648.2025.11044583) |
+| &#9745; | MMSL | Schedules inference jobs in multi-tier edge networks through model partitioning. | [INFOCOM'25](https://ieeexplore.ieee.org/document/11044698) |
+| &#9745; | PSA | Minimizes energy for accuracy-aware cooperative inference by selecting branches. | [INFOCOM WS'25](https://doi.org/10.1109/INFOCOMWKSHPS65812.2025.11152853) |
+| &#9745; | ORRIC | Allocates resources online across co-located inference and retraining jobs. | [INFOCOM'24](https://arxiv.org/abs/2405.16029) |
+| &#9745; | LegoDNN | Prepares blocks of different sizes offline and assembles them at runtime. | [MobiCom'21](https://doi.org/10.1145/3447993.3483249) |
+| &#9745; | NestDNN | Builds nested models for multi-tenant inference. | [MobiCom'18](https://dl.acm.org/action/doSearch?AllField=NestDNN) |
+| &#9745; | OFA | Trains one once-for-all network and specializes subnetworks for deployment constraints. | [ICLR'20](https://arxiv.org/abs/1908.09791) |
+| &#9745; | Slimmable | Pre-trains a network with switchable widths for runtime accuracy-efficiency tradeoffs. | [ICLR'19](https://arxiv.org/abs/1812.08928) |
 
 ### 4.2 Method usage
 
@@ -181,13 +227,13 @@ python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler slimmable
 
 ### 5.1 Method introduction
 
-| Scheduler | Description | Paper |
-|---|---|---|
-| AdaEvo | Schedules asynchronous retraining jobs across mobile devices to maximize QoE. | [TMC'25](https://arxiv.org/abs/2309.15500) |
-| EdgeTA | Performs neuron-grained scaling and scheduling for foundation-model retraining. | [TMC'25](https://doi.org/10.1109/TMC.2024.3504859) |
-| SRS | Embeds retraining tasks into a DAG and schedules them for accuracy-time tradeoffs. | [INFOCOM'25](https://doi.org/10.1109/INFOCOM55648.2025.11044490) |
-| Ekya | Uses a micro-profiler to prioritize which models to retrain. | [NSDI'22](https://www.usenix.org/conference/nsdi22/presentation/bhardwaj) |
-| ElasticTrainer | Elastically selects trainable tensors at runtime to speed up on-device training. | [MobiSys'23](https://dl.acm.org/action/doSearch?AllField=ElasticTrainer) |
+| In paper | Scheduler | Description | Paper |
+|---|---|---|---|
+| &#9745; | AdaEvo | Schedules asynchronous retraining jobs across mobile devices to maximize QoE. | [TMC'25](https://arxiv.org/abs/2309.15500) |
+| &#9745; | EdgeTA | Performs neuron-grained scaling and scheduling for foundation-model retraining. | [TMC'25](https://doi.org/10.1109/TMC.2024.3504859) |
+| &#9745; | SRS | Embeds retraining tasks into a DAG and schedules them for accuracy-time tradeoffs. | [INFOCOM'25](https://doi.org/10.1109/INFOCOM55648.2025.11044490) |
+| &#9745; | Ekya | Uses a micro-profiler to prioritize which models to retrain. | [NSDI'22](https://www.usenix.org/conference/nsdi22/presentation/bhardwaj) |
+| &#9745; | ElasticTrainer | Elastically selects trainable tensors at runtime to speed up on-device training. | [MobiSys'23](https://dl.acm.org/action/doSearch?AllField=ElasticTrainer) |
 
 ### 5.2 Method usage
 
@@ -199,9 +245,61 @@ python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler ekya
 python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler elastictrainer
 ```
 
-## 6 Experiments
+## 6 Other supported schedulers
 
-### 6.1 Continuous domain adaptation (Figure 7)
+The repository also implements the following schedulers. They are not evaluated in the paper.
+
+### 6.1 Method introduction
+
+| In paper | Scheduler | Description | Paper |
+|---|---|---|---|
+| — | Uniform | Distributes GPU time evenly across running jobs. | — |
+| — | Band | Chooses block densities and window shares under an inference SLO. | [MobiSys'22](https://doi.org/10.1145/3498361.3538948) |
+| — | CoDL | Runs CPU-GPU cooperative inference by offloading part of the model to the CPU. | [MobiSys'22](https://doi.org/10.1145/3498361.3538932) |
+| — | Corun | Runs inference and continuous training concurrently. | [Sensors'24](https://doi.org/10.3390/s24165262) |
+| — | EdgeNN | Schedules edge DNN inference with resource-aware allocation. | [ICDE'23](https://ieeexplore.ieee.org/document/10184528) |
+| — | EdgeOL | Supports in-situ online learning on edge devices. | [arXiv'24](https://arxiv.org/abs/2401.16694) |
+| — | EOMU | Uses a teacher model and low-confidence sample selection during retraining. | [MM'23](https://arxiv.org/abs/2308.16413) |
+| — | GCAPS | Performs priority-based real-time GPU scheduling with response-time analysis. | [ECRTS'24](https://doi.org/10.4230/LIPIcs.ECRTS.2024.11) |
+| — | MDDS | Jointly optimizes model partitioning and scheduling through fixed-point iteration. | [IoT J'25](https://doi.org/10.1109/JIOT.2025.3591531) |
+| — | OctoPinf | Uses SLO-aware adaptive batching and GPU share allocation. | [2025](https://ieeexplore.ieee.org/abstract/document/11018743) |
+| — | Octopus | Schedules multi-video streaming inference with accuracy awareness. | [Computer Networks'26](https://doi.org/10.1016/j.comnet.2025.111887) |
+| — | OINC | Reserves resources for inference and schedules training with deadline awareness. | [IWQoS'24](https://doi.org/10.1109/IWQoS61813.2024.10682835) |
+| — | OmniBoost | Estimates CNN throughput and uses MCTS to map jobs to devices. | [DAC'23](https://doi.org/10.1109/DAC56929.2023.10247989) |
+| — | PipeSD | Adapts density with dual thresholds and tunes them via Bayesian optimization. | [ICML'26](https://arxiv.org/abs/2605.13319) |
+| — | ReCL | Supports continuous learning and retraining on edge resources. | [NSDI'23](https://www.usenix.org/conference/nsdi23/presentation/khani) |
+| — | SwiftSNNI | Overlaps preprocessing and online inference for secure neural network inference. | [ACM](https://dl.acm.org/doi/abs/10.1145/3777884.3797005) |
+| — | TS-MITO | Schedules multi-DNN inference with latency-oriented resource allocation. | [INFOCOM'25](https://doi.org/10.1109/INFOCOM55648.2025.11044689) |
+| — | CPU offload | Moves SLO-satisfying inference jobs to CPU to free GPU for retraining. | — |
+| — | JSAS | Jointly schedules inference and training with resource reservation and Lyapunov-based optimization. | — |
+
+### 6.2 Method usage
+
+```bash
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler uniform
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler band
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler codl
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler corun
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler edgenn
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler edgeol
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler eomu
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler gcaps
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler mdds
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler octopinf
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler octopus
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler oinc
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler omniboost
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler pipesd
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler recl
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler swiftsnni
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler ts_mito
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler cpu_offload
+python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler jsas
+```
+
+## 7 Experiments
+
+### 7.1 Continuous domain adaptation (Figure 7)
 
 Run the five drift scenarios:
 
@@ -213,7 +311,7 @@ python EdgeScheduler/examples/experiments/drift/recurring.py --scheduler ours
 python EdgeScheduler/examples/experiments/drift/mixed.py --scheduler ours
 ```
 
-Use `--scheduler <name>` to repeat each scenario under a baseline. Plot the 2×3 overview:
+Use `--scheduler <name>` to repeat each scenario under a baseline. Plot the overview:
 
 ```bash
 python EdgeScheduler/examples/experiments/draw_pics/combine_all_drift_full.py
@@ -225,7 +323,7 @@ python EdgeScheduler/examples/experiments/draw_pics/combine_all_drift_full.py
 
 DifferScaler improves average accuracy by 24.4% across the six scenarios.
 
-### 6.2 Memory footprint (Figure 8)
+### 7.2 Memory footprint (Figure 8)
 
 Run the online scheduling for ViT, RoBERTa, and ViLT, aggregate the memory records, and plot:
 
@@ -248,7 +346,7 @@ Repeat the three demos with each baseline scheduler to obtain the comparison. Th
 
 DifferScaler reduces memory footprint by 23.5% on average.
 
-### 6.3 Accuracy predictor (Figure 9)
+### 7.3 Accuracy predictor (Figure 9)
 
 Generate the scaling-law data points, train the predictor, and compose the figure:
 
@@ -257,7 +355,7 @@ python EdgeScheduler/schedulers/predictor/scaling_law/cnn/gen_scaling_law_data_p
 
 cd EdgeScheduler/schedulers/predictor/scaling_law/scaling_law_trial
 python two_branch.py
-cd -
+
 
 python make_merged_2x3.py
 ```
@@ -268,7 +366,7 @@ python make_merged_2x3.py
 
 The predictor reduces the mean absolute error by 56.97% compared with a cloud-pretrained scaling law.
 
-### 6.4 Knowledge transfer granularity (Figure 10)
+### 7.4 Knowledge transfer granularity (Figure 10)
 
 Generate the granularity data and plot the figure:
 
@@ -282,7 +380,7 @@ python EdgeScheduler/examples/experiments/draw_pics/5_evaluation/make_kt_granula
 
 Block-grained transfer provides the best accuracy-resource tradeoff.
 
-### 6.5 Ablations and runtime overhead (Figure 11)
+### 7.5 Ablations and runtime overhead (Figure 11)
 
 Run the λ ablation, the GA analysis, and the runtime breakdown:
 
@@ -298,7 +396,7 @@ python EdgeScheduler/examples/experiments/execution_time.py
   <img src="./readme_imgs/paper_fig11_ablation.png" alt="Ablations and runtime overhead" width="100%">
 </p>
 
-### 6.6 Tied versus independent densities (Figure 12)
+### 7.6 Tied versus independent densities (Figure 12)
 
 Set `TIED_DENSITIES = True` in `EdgeScheduler/schedulers/retraining/ours.py` for the tied run and `False` for the independent run. Then plot the comparison:
 
@@ -313,15 +411,15 @@ python EdgeScheduler/examples/experiments/ga_analysis/plot_tied_vs_independent_5
 
 Independent block densities improve accuracy by 10.9% on average.
 
-### 6.7 Energy consumption
+### 7.7 Energy consumption
 
 Run the drift scenarios under each scheduler. Energy consumption is recorded alongside the 600 s run and is obtained when the scenario finishes. Table V reports a 26.7% average reduction.
 
 
 
-## 7 Citation
+## 8 Citation
 
-The citations of the baseline methods are listed below.
+The citations of the 16 baselines evaluated in the paper are listed below; the repository-only schedulers in [Section 6](#6-other-supported-schedulers) link to their papers.
 
 ```bibtex
 @inproceedings{shubha2023adainf,
