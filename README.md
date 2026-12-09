@@ -136,6 +136,8 @@ The five drift scenarios are `sudden.py`, `gradual.py`, `incremental.py`, `recur
 
 ## 3 Supported models and datasets in different applications
 
+`&#9745;` means the model is evaluated in the paper; `—` means it is a repository extension. The `Data drift` column lists the source→target sequence for paper models and the online domains used by repository-extension models.
+
 ### 3.1 Image classification
 
 | In paper | Model Name | Data drift | Script |
@@ -203,7 +205,7 @@ The five drift scenarios are `sudden.py`, `gradual.py`, `incremental.py`, `recur
 | &#9745; | PSA | Minimizes energy for accuracy-aware cooperative inference by selecting branches. | [INFOCOM WS'25](https://doi.org/10.1109/INFOCOMWKSHPS65812.2025.11152853) |
 | &#9745; | ORRIC | Allocates resources online across co-located inference and retraining jobs. | [INFOCOM'24](https://arxiv.org/abs/2405.16029) |
 | &#9745; | LegoDNN | Prepares blocks of different sizes offline and assembles them at runtime. | [MobiCom'21](https://doi.org/10.1145/3447993.3483249) |
-| &#9745; | NestDNN | Builds nested models for multi-tenant inference. | [MobiCom'18](https://dl.acm.org/action/doSearch?AllField=NestDNN) |
+| &#9745; | NestDNN | Builds nested models for multi-tenant inference. | [MobiCom'18](https://doi.org/10.1145/3241539.3241559) |
 | &#9745; | OFA | Trains one once-for-all network and specializes subnetworks for deployment constraints. | [ICLR'20](https://arxiv.org/abs/1908.09791) |
 | &#9745; | Slimmable | Pre-trains a network with switchable widths for runtime accuracy-efficiency tradeoffs. | [ICLR'19](https://arxiv.org/abs/1812.08928) |
 
@@ -227,7 +229,7 @@ Use `--scheduler <name>` with any scheduler name from the table above.
 | &#9745; | EdgeTA | Performs neuron-grained scaling and scheduling for foundation-model retraining. | [TMC'25](https://doi.org/10.1109/TMC.2024.3504859) |
 | &#9745; | SRS | Embeds retraining tasks into a DAG and schedules them for accuracy-time tradeoffs. | [INFOCOM'25](https://doi.org/10.1109/INFOCOM55648.2025.11044490) |
 | &#9745; | Ekya | Uses a micro-profiler to prioritize which models to retrain. | [NSDI'22](https://www.usenix.org/conference/nsdi22/presentation/bhardwaj) |
-| &#9745; | ElasticTrainer | Elastically selects trainable tensors at runtime to speed up on-device training. | [MobiSys'23](https://dl.acm.org/action/doSearch?AllField=ElasticTrainer) |
+| &#9745; | ElasticTrainer | Elastically selects trainable tensors at runtime to speed up on-device training. | [MobiSys'23](https://doi.org/10.1145/3581791.3596852) |
 
 ### 5.2 Method usage
 
@@ -256,13 +258,13 @@ The repository also implements the following schedulers. They are not evaluated 
 | — | EOMU | Uses a teacher model and low-confidence sample selection during retraining. | [MM'23](https://arxiv.org/abs/2308.16413) |
 | — | GCAPS | Performs priority-based real-time GPU scheduling with response-time analysis. | [ECRTS'24](https://doi.org/10.4230/LIPIcs.ECRTS.2024.11) |
 | — | MDDS | Jointly optimizes model partitioning and scheduling through fixed-point iteration. | [IoT J'25](https://doi.org/10.1109/JIOT.2025.3591531) |
-| — | OctoPinf | Uses SLO-aware adaptive batching and GPU share allocation. | [2025](https://ieeexplore.ieee.org/abstract/document/11018743) |
+| — | OctoPinf | Uses SLO-aware adaptive batching and GPU share allocation. | [PerCom'25](https://ieeexplore.ieee.org/abstract/document/11018743) |
 | — | Octopus | Schedules multi-video streaming inference with accuracy awareness. | [Computer Networks'26](https://doi.org/10.1016/j.comnet.2025.111887) |
 | — | OINC | Reserves resources for inference and schedules training with deadline awareness. | [IWQoS'24](https://doi.org/10.1109/IWQoS61813.2024.10682835) |
 | — | OmniBoost | Estimates CNN throughput and uses MCTS to map jobs to devices. | [DAC'23](https://doi.org/10.1109/DAC56929.2023.10247989) |
 | — | PipeSD | Adapts density with dual thresholds and tunes them via Bayesian optimization. | [ICML'26](https://arxiv.org/abs/2605.13319) |
 | — | ReCL | Supports continuous learning and retraining on edge resources. | [NSDI'23](https://www.usenix.org/conference/nsdi23/presentation/khani) |
-| — | SwiftSNNI | Overlaps preprocessing and online inference for secure neural network inference. | [ACM](https://dl.acm.org/doi/abs/10.1145/3777884.3797005) |
+| — | SwiftSNNI | Overlaps preprocessing and online inference for secure neural network inference. | [ACM'25](https://dl.acm.org/doi/abs/10.1145/3777884.3797005) |
 | — | TS-MITO | Schedules multi-DNN inference with latency-oriented resource allocation. | [INFOCOM'25](https://doi.org/10.1109/INFOCOM55648.2025.11044689) |
 
 ### 6.2 Method usage
@@ -277,6 +279,24 @@ Use `--scheduler <name>` with any scheduler name from the table above.
 
 ## 7 Experiments
 
+**Platforms**
+
+| Platform | Configuration | Used for |
+|---|---|---|
+| Quadro RTX 8000 | 48 GB GPU memory | Offline training and the mixed 5-application scenario |
+| Jetson AGX Xavier | 32 GB | Four single-shift scenarios, ablations, and energy measurement |
+| Jetson Xavier NX | 16 GB | Mixed 2-application scenario |
+
+**Metrics**
+
+| Workload | Metric |
+|---|---|
+| Image classification | Top-1 accuracy |
+| Object detection | mAP@0.5 |
+| Semantic segmentation | mIoU |
+| Text classification | Top-1 accuracy |
+| Visual question answering | VQA score |
+
 ### 7.1 Continuous domain adaptation (Figure 7)
 
 Each phase lasts 10 minutes. The paper considers five drift patterns:
@@ -286,6 +306,12 @@ Each phase lasts 10 minutes. The paper considers five drift patterns:
 - **Incremental**: the target domain enters in four cumulative steps with ratios `s/4`, `s/2`, `3s/4`, and `s`.
 - **Recurring**: the severity rises from 0 to `s` and falls back to 0, forming an A→B→A cycle.
 - **Mixed**: a 90-minute run concatenates the four patterns, shortening each transition while keeping its severity and reversibility.
+
+`OursScheduler` reads the per-model latency table `EdgeScheduler/examples/experiments/FBS_nets/latency_results.json`. If the file is missing, generate it with:
+
+```bash
+python EdgeScheduler/examples/experiments/FBS_nets/measure_latency.py --device cuda:0
+```
 
 Run the five drift scenarios:
 
@@ -372,9 +398,9 @@ Run the pipeline and compose the figure:
 ```bash
 python EdgeScheduler/schedulers/predictor/scaling_law/cnn/gen_scaling_law_data_points.py
 
-cd EdgeScheduler/schedulers/predictor/scaling_law/scaling_law_trial
+pushd EdgeScheduler/schedulers/predictor/scaling_law/scaling_law_trial
 python two_branch.py
-cd -
+popd
 
 python make_merged_2x3.py
 ```
@@ -390,8 +416,11 @@ The predictor reduces the mean absolute error by 56.97% compared with a cloud-pr
 Generate the granularity data and plot the figure:
 
 ```bash
+python EdgeScheduler/examples/experiments/draw_pics/5_evaluation/generate_kt_granularity_data.py
 python EdgeScheduler/examples/experiments/draw_pics/5_evaluation/make_kt_granularity_fig.py
 ```
+
+The figure reads `kt_granularity_data.jsonl`; `--data <path>` selects another JSONL file.
 
 <p align="center">
   <img src="./readme_imgs/paper_fig10_kt_granularity.png" alt="Knowledge transfer granularity" width="100%">
@@ -415,6 +444,8 @@ python EdgeScheduler/examples/experiments/execution_time.py
   <img src="./readme_imgs/paper_fig11_ablation.png" alt="Ablations and runtime overhead" width="100%">
 </p>
 
+The combined `λ=0.5` improves accuracy by 9.6%; the GA stays within 3.32% of the exhaustive optimum with a 5× speedup; the other three steps take 3.2–5.1% of the runtime.
+
 ### 7.6 Tied versus independent densities (Figure 12)
 
 Set `TIED_DENSITIES = True` in `EdgeScheduler/schedulers/retraining/ours.py` for the tied run and `False` for the independent run. Then plot the comparison:
@@ -432,13 +463,11 @@ Independent block densities improve accuracy by 10.9% on average.
 
 ### 7.7 Energy consumption
 
-Run the drift scenarios under each scheduler. Energy consumption is recorded alongside the 600 s run and is obtained when the scenario finishes. Table V reports a 26.7% average reduction.
-
-
+Run the drift scenarios under each scheduler. The drift runner records the GPU energy with NVML and writes `results/<scheduler>/<timestamp>/energy.json` when the scenario finishes. Set `ENERGY_GPU_INDICES=0,1` to restrict sampling to specific GPUs. Table V reports a 26.7% average reduction.
 
 ## 8 Citation
 
-The citations of the 16 baselines evaluated in the paper are listed below; the repository-only schedulers in [Section 6](#6-other-supported-schedulers) list their references where available.
+This section contains only the citations of the 16 baselines evaluated in the paper. Repository-only schedulers are not included.
 
 ```bibtex
 @inproceedings{shubha2023adainf,
@@ -516,7 +545,8 @@ The citations of the 16 baselines evaluated in the paper are listed below; the r
   title     = {{NestDNN}: Resource-Aware Multi-Tenant On-Device Deep Learning for Continuous Mobile Vision},
   booktitle = {Proceedings of the 24th Annual International Conference on Mobile Computing and Networking},
   pages     = {115--127},
-  year      = {2018}
+  year      = {2018},
+  doi       = {10.1145/3241539.3241559}
 }
 
 @inproceedings{cai2020ofa,
@@ -576,6 +606,7 @@ The citations of the 16 baselines evaluated in the paper are listed below; the r
   title     = {{ElasticTrainer}: Speeding Up On-Device Training with Runtime Elastic Tensor Selection},
   booktitle = {Proceedings of the 21st Annual International Conference on Mobile Systems, Applications and Services},
   pages     = {56--69},
-  year      = {2023}
+  year      = {2023},
+  doi       = {10.1145/3581791.3596852}
 }
 ```
