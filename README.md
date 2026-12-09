@@ -425,7 +425,7 @@ python EdgeScheduler/examples/experiments/ga_analysis/plot_tied_vs_independent_5
 ```
 
 <p align="center">
-  <img src="./readme_imgs/paper_fig12_tied.png" alt="Tied versus independent densities" width="90%">
+  <img src="./readme_imgs/paper_fig12_tied.png" alt="Tied versus independent densities" width="60%">
 </p>
 
 Independent block densities improve accuracy by 10.9% on average.
