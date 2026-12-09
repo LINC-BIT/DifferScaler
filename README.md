@@ -30,7 +30,6 @@
   - [6.5 Ablations and runtime overhead (Figure 11)](#65-ablations-and-runtime-overhead-figure-11)
   - [6.6 Tied versus independent densities (Figure 12)](#66-tied-versus-independent-densities-figure-12)
   - [6.7 Energy consumption](#67-energy-consumption)
-  - [6.8 Block granularity study (Figure 2)](#68-block-granularity-study-figure-2)
 - [7 Citation](#7-citation)
 
 ## 1 Introduction
@@ -39,11 +38,26 @@ DifferScaler is a lightweight, block-grained model scaling system for mixed infe
 
 Supported applications and models:
 
-- **Image classification**: [ViT](https://arxiv.org/abs/2010.11929), [ResNet-18](https://arxiv.org/abs/1512.03385)
-- **Object detection**: [YOLOS](https://arxiv.org/abs/2106.00666)
-- **Semantic segmentation**: [DeepLabV3](https://arxiv.org/abs/1706.05587)
-- **Text classification**: [RoBERTa](https://arxiv.org/abs/1907.11692)
-- **Visual question answering**: [ViLT](https://arxiv.org/abs/2102.03334)
+**Image classification**
+
+- [ResNet-18](https://arxiv.org/abs/1512.03385): an 18-layer residual network. Its residual connections alleviate the degradation problem of deep networks, and batch normalization stabilizes training; its small size makes it a common backbone for edge vision. DifferScaler uses it as the image-classification workload in the mixed scenarios.
+- [ViT](https://arxiv.org/abs/2010.11929): the Vision Transformer splits an image into patches and processes them as a token sequence with self-attention. It captures global spatial dependencies and serves as the image-classification workload in DifferScaler's single-shift scenarios.
+
+**Object detection**
+
+- [YOLOS](https://arxiv.org/abs/2106.00666): a Vision Transformer adapted to object detection. It treats detection as a sequence-prediction problem with a ViT backbone and object-detection heads, and serves as the detection workload in DifferScaler's mixed scenario.
+
+**Semantic segmentation**
+
+- [DeepLabV3](https://arxiv.org/abs/1706.05587): a semantic segmentation network that uses atrous (dilated) convolutions and atrous spatial pyramid pooling (ASPP) to capture multi-scale context. It serves as the segmentation workload in DifferScaler's mixed scenario.
+
+**Text classification**
+
+- [RoBERTa](https://arxiv.org/abs/1907.11692): a robustly optimized BERT-style Transformer encoder. It is pre-trained on large text corpora and fine-tuned for sentiment classification, and serves as the NLP workload in DifferScaler's single-shift and mixed scenarios.
+
+**Visual question answering**
+
+- [ViLT](https://arxiv.org/abs/2102.03334): a vision-and-language Transformer that jointly encodes image patches and question tokens without convolution or region supervision. It predicts an answer class from the fused representation and serves as the multimodal workload in DifferScaler's single-shift and mixed scenarios.
 
 ## 2 How to get started
 
@@ -100,32 +114,32 @@ The five drift scenarios are `sudden.py`, `gradual.py`, `incremental.py`, `recur
 
 ### 3.1 Image classification
 
-| Model Name | Data | Script |
+| Model Name | Data drift | Script |
 |---|---|---|
 | [ViT (ICLR'2021)](https://arxiv.org/abs/2010.11929) | [Caltech-256](https://data.caltech.edu/records/nyy15-4j048) → [DomainNet](http://ai.bu.edu/M3SDA/) → [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html) | [vit.py](EdgeScheduler/examples/experiments/image_classification/vit.py) |
 | [ResNet-18 (CVPR'2016)](https://arxiv.org/abs/1512.03385) | [Caltech-256](https://data.caltech.edu/records/nyy15-4j048) → [DomainNet](http://ai.bu.edu/M3SDA/) → [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html) | [resnet18.py](EdgeScheduler/examples/experiments/image_classification/resnet18.py) |
 
 ### 3.2 Object detection
 
-| Model Name | Data | Script |
+| Model Name | Data drift | Script |
 |---|---|---|
 | [YOLOS (NeurIPS'2021)](https://arxiv.org/abs/2106.00666) | [PASCAL VOC 2012](http://host.robots.ox.ac.uk/pascal/VOC/voc2012/) → [COCO2014](https://cocodataset.org/) | [yolos.py](EdgeScheduler/examples/experiments/object_detection/yolos.py) |
 
 ### 3.3 Semantic segmentation
 
-| Model Name | Data | Script |
+| Model Name | Data drift | Script |
 |---|---|---|
 | [DeepLabV3 (arXiv'2017)](https://arxiv.org/abs/1706.05587) | [PASCAL VOC 2012](http://host.robots.ox.ac.uk/pascal/VOC/voc2012/) → [Cityscapes](https://www.cityscapes-dataset.com/) → [GTA5](https://download.visinf.tu-darmstadt.de/data/from_games/) → [BaiduPerson](https://github.com/search?q=BaiduPerson&type=repositories) | [deeplabv3.py](EdgeScheduler/examples/experiments/semantic_segmentation/deeplabv3.py) |
 
 ### 3.4 Text classification
 
-| Model Name | Data | Script |
+| Model Name | Data drift | Script |
 |---|---|---|
 | [RoBERTa (arXiv'2019)](https://arxiv.org/abs/1907.11692) | [IMDB](https://huggingface.co/datasets/stanfordnlp/imdb) → [SST-2](https://huggingface.co/datasets/glue/viewer/sst2) → [Yelp](https://www.yelp.com/dataset) | [roberta.py](EdgeScheduler/examples/experiments/text_classification/roberta.py) |
 
 ### 3.5 Visual question answering
 
-| Model Name | Data | Script |
+| Model Name | Data drift | Script |
 |---|---|---|
 | [ViLT (ICML'2021)](https://arxiv.org/abs/2102.03334) | [VQAv2](https://visualqa.org/) (1k / C / 2k) | [vilt.py](EdgeScheduler/examples/experiments/visual_question_answering/vilt.py) |
 
@@ -259,7 +273,6 @@ The predictor reduces the mean absolute error by 56.97% compared with a cloud-pr
 Generate the granularity data and plot the figure:
 
 ```bash
-python EdgeScheduler/examples/experiments/draw_pics/5_evaluation/generate_kt_granularity_data.py
 python EdgeScheduler/examples/experiments/draw_pics/5_evaluation/make_kt_granularity_fig.py
 ```
 
@@ -304,19 +317,11 @@ Independent block densities improve accuracy by 10.9% on average.
 
 Run the drift scenarios under each scheduler. Energy consumption is recorded alongside the 600 s run and is obtained when the scenario finishes. Table V reports a 26.7% average reduction.
 
-### 6.8 Block granularity study (Figure 2)
 
-```bash
-python EdgeScheduler/examples/experiments/draw_pics/2_section/make_fig2.py
-```
-
-<p align="center">
-  <img src="./readme_imgs/paper_fig2_granularity.png" alt="Block granularity study" width="100%">
-</p>
 
 ## 7 Citation
 
-DifferScaler currently has no citation entry. The citations of the baseline methods are listed below.
+The citations of the baseline methods are listed below.
 
 ```bibtex
 @inproceedings{shubha2023adainf,
