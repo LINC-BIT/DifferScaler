@@ -1,4 +1,4 @@
-# LegoScaler: Differentiated Block-grained Scaling for Mixed Inference and Retraining Jobs at Edge
+# DifferScaler: Differentiated Block-grained Scaling for Mixed Inference and Retraining Jobs at Edge
 
 <p align="center">
   <img src="./readme_imgs/intro.png" alt="介绍图" width="600" height="400">
