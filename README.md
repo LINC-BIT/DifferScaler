@@ -211,17 +211,11 @@ The five drift scenarios are `sudden.py`, `gradual.py`, `incremental.py`, `recur
 
 ```bash
 python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler adainf
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler flexnn
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler pantheon
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler acbatch
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler mmsl
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler psa
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler orric
 python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler legodnn
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler nestdnn
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler ofa
 python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler slimmable
 ```
+
+Use `--scheduler <name>` with any scheduler name from the table above.
 
 ## 5 Supported retraining-oriented schedulers
 
@@ -239,11 +233,11 @@ python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler slimmable
 
 ```bash
 python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler adaevo
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler edge_ta
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler srs
 python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler ekya
 python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler elastictrainer
 ```
+
+Use `--scheduler <name>` with any scheduler name from the table above.
 
 ## 6 Other supported schedulers
 
@@ -270,36 +264,28 @@ The repository also implements the following schedulers. They are not evaluated 
 | — | ReCL | Supports continuous learning and retraining on edge resources. | [NSDI'23](https://www.usenix.org/conference/nsdi23/presentation/khani) |
 | — | SwiftSNNI | Overlaps preprocessing and online inference for secure neural network inference. | [ACM](https://dl.acm.org/doi/abs/10.1145/3777884.3797005) |
 | — | TS-MITO | Schedules multi-DNN inference with latency-oriented resource allocation. | [INFOCOM'25](https://doi.org/10.1109/INFOCOM55648.2025.11044689) |
-| — | CPU offload | Moves SLO-satisfying inference jobs to CPU to free GPU for retraining. | — |
-| — | JSAS | Jointly schedules inference and training with resource reservation and Lyapunov-based optimization. | — |
 
 ### 6.2 Method usage
 
 ```bash
 python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler uniform
 python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler band
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler codl
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler corun
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler edgenn
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler edgeol
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler eomu
 python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler gcaps
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler mdds
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler octopinf
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler octopus
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler oinc
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler omniboost
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler pipesd
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler recl
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler swiftsnni
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler ts_mito
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler cpu_offload
-python EdgeScheduler/examples/experiments/drift/sudden.py --scheduler jsas
 ```
+
+Use `--scheduler <name>` with any scheduler name from the table above.
 
 ## 7 Experiments
 
 ### 7.1 Continuous domain adaptation (Figure 7)
+
+Each phase lasts 10 minutes. The paper considers five drift patterns:
+
+- **Sudden**: the domain switches at phase boundaries, forming an A→B or A→B→C stream.
+- **Gradual**: the target-domain severity rises linearly from 0 to `s` over four phases.
+- **Incremental**: the target domain enters in four cumulative steps with ratios `s/4`, `s/2`, `3s/4`, and `s`.
+- **Recurring**: the severity rises from 0 to `s` and falls back to 0, forming an A→B→A cycle.
+- **Mixed**: a 90-minute run concatenates the four patterns, shortening each transition while keeping its severity and reversibility.
 
 Run the five drift scenarios:
 
@@ -348,14 +334,47 @@ DifferScaler reduces memory footprint by 23.5% on average.
 
 ### 7.3 Accuracy predictor (Figure 9)
 
-Generate the scaling-law data points, train the predictor, and compose the figure:
+The predictor is built offline in three steps.
+
+**Step 1: Insert FBS and fine-tune.** DifferScaler inserts a [Feature Boosting and Suppression (FBS)](https://arxiv.org/abs/1810.05331) module into each compressible layer of the pre-trained model. FBS estimates per-channel importance from the layer input and applies a top-k mask; the model and the FBS predictors are then jointly fine-tuned on the source data.
+
+```python
+converter = FBSModelConverter(density=1.0, model_type='vit')
+fbs_model = converter.convert_model(model)
+
+trainer = FBSJointTrainer(model=fbs_model, train_loader=train_loader,
+                          val_loader=val_loader, device='cuda',
+                          num_classes=1000, model_type='vit', num_epochs=20)
+trainer.train(epochs=20, save_dir='results/vit_fbs')
+```
+
+**Step 2: Generate scaling-law data points.** For each target domain, sample block densities and retraining iterations, extract the corresponding sub-model from the FBS model, retrain it, and record the accuracy.
+
+```python
+for densitys in sampled_densities:
+    submodel = extractor.extract_submodel(fbs_model, sample, densitys, device, model_type='vit')
+    retrain(submodel, num_iters=q)
+    acc = evaluate(submodel, target_loader)
+    data_points.append((densitys, q, acc))
+```
+
+**Step 3: Train the predictor.** The data points are split 80/20 by configuration. The predictor takes the densities, retraining iterations, feature statistics, and source-target distance, and regresses the coefficients of the unified scaling law.
+
+```python
+predictor = EdgeScalingLaw(feature_dim, model_type).to(device)
+pred = predictor(densitys, iters, num_samples, dist, sm, sv, tm, tv)
+loss = F.mse_loss(pred, target_coefficients)
+loss.backward(); optimizer.step()
+```
+
+Run the pipeline and compose the figure:
 
 ```bash
 python EdgeScheduler/schedulers/predictor/scaling_law/cnn/gen_scaling_law_data_points.py
 
 cd EdgeScheduler/schedulers/predictor/scaling_law/scaling_law_trial
 python two_branch.py
-
+cd -
 
 python make_merged_2x3.py
 ```
@@ -419,7 +438,7 @@ Run the drift scenarios under each scheduler. Energy consumption is recorded alo
 
 ## 8 Citation
 
-The citations of the 16 baselines evaluated in the paper are listed below; the repository-only schedulers in [Section 6](#6-other-supported-schedulers) link to their papers.
+The citations of the 16 baselines evaluated in the paper are listed below; the repository-only schedulers in [Section 6](#6-other-supported-schedulers) list their references where available.
 
 ```bibtex
 @inproceedings{shubha2023adainf,
