@@ -57,7 +57,6 @@ Supported applications and models:
 
 - [YOLOS](https://arxiv.org/abs/2106.00666) **(paper)**: a Vision Transformer adapted to object detection. It treats detection as a sequence-prediction problem with a ViT backbone and object-detection heads, and serves as the detection workload in DifferScaler's mixed scenario.
 - [Faster R-CNN](https://arxiv.org/abs/1506.01497): a two-stage detector that first generates region proposals with a Region Proposal Network and then classifies and refines them.
-- [DETR](https://arxiv.org/abs/2005.12872): an end-to-end transformer detector that predicts a set of objects with bipartite matching, removing hand-designed components such as non-maximum suppression.
 
 **Semantic segmentation**
 
@@ -157,7 +156,6 @@ The five drift scenarios are `sudden.py`, `gradual.py`, `incremental.py`, `recur
 |---|---|---|---|
 | &#9745; | [YOLOS (NeurIPS'2021)](https://arxiv.org/abs/2106.00666) | [PASCAL VOC 2012](http://host.robots.ox.ac.uk/pascal/VOC/voc2012/) → [COCO2014](https://cocodataset.org/) | [yolos.py](EdgeScheduler/examples/experiments/object_detection/yolos.py) |
 | — | [Faster R-CNN (NIPS'2015)](https://arxiv.org/abs/1506.01497) | [PASCAL VOC 2012](http://host.robots.ox.ac.uk/pascal/VOC/voc2012/) → [COCO2014](https://cocodataset.org/) | [faster_rcnn.py](EdgeScheduler/examples/experiments/object_detection/faster_rcnn.py) |
-| — | [DETR (ECCV'2020)](https://arxiv.org/abs/2005.12872) | [COCO2014](https://cocodataset.org/) | [app_impl.py](EdgeScheduler/examples/experiments/app_impl.py) (DemoApplication_DETR) |
 
 ### 3.3 Semantic segmentation
 
